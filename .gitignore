@@ -9,3 +9,7 @@ yarn-error.log*
 .pnp.js
 
 .vscode/*
+/dist
+/.angular
+/.idea/
+/android/

@@ -1,14 +1,38 @@
 {
-  "name": "${PROJECT_NAME}",
-  "version": "1.0.0",
-  "description": "",
-  "main": "dist/index.js",
+  "name": "packman",
+  "version": "0.1.0",
+  "private": true,
   "scripts": {
-    "build": "tsc"
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "assets:generate": "node scripts/generate-assets.mjs && npx @capacitor/assets generate --android --iconBackgroundColor '#0a0a1a' --iconBackgroundColorDark '#0a0a1a' --splashBackgroundColor '#0a0a1a' --splashBackgroundColorDark '#0a0a1a'",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:run": "npm run build && npx cap run android"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@angular/common": "^18.2.0",
+    "@angular/compiler": "^18.2.0",
+    "@angular/core": "^18.2.0",
+    "@angular/forms": "^18.2.0",
+    "@angular/platform-browser": "^18.2.0",
+    "@angular/platform-browser-dynamic": "^18.2.0",
+    "@angular/router": "^18.2.0",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/preferences": "^6.0.3",
+    "@capacitor/splash-screen": "^6.0.4",
+    "phaser": "^3.80.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.14.10"
+  },
   "devDependencies": {
-    "typescript": "^5.5.3"
-  },
-  "private": true
+    "@angular-devkit/build-angular": "^18.2.0",
+    "@angular/cli": "^18.2.0",
+    "@angular/compiler-cli": "^18.2.0",
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.1.2",
+    "typescript": "~5.5.2"
+  }
 }
