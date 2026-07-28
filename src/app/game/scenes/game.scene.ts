@@ -48,10 +48,9 @@ const MUTED_KEY = 'packman:muted';
 
 /** Описание одной съедобной точки на карте. */
 interface DotInfo {
-  col: number;
-  row: number;
   points: number;
   energizer: boolean;
+  bob: Phaser.GameObjects.Bob;
 }
 
 /** Поворот спрайта Пакмана (текстуры нарисованы «вправо») под направление. */
@@ -88,12 +87,12 @@ export class GameScene extends Phaser.Scene {
   private walkable: boolean[][] = [];
   /**
    * Оставшиеся точки: ключ `${col},${row}` -> описание точки.
-   * Рендерятся в RenderTexture (битмап): при поедании стирается один
-   * кружок, а не перерисовывается весь слой (Graphics.clear + 190 кругов
-   * давал триангуляцию всего слоя — лаги «волнами» в момент еды).
+   * Рендер — два Blitter'а (точки и энерджайзеры): все бобы рисуются
+   * одним батчем, поедание точки — bob.destroy() без перерисовки слоя.
    */
   private readonly dots = new Map<string, DotInfo>();
-  private dotsRt?: Phaser.GameObjects.RenderTexture;
+  private dotsBlitter?: Phaser.GameObjects.Blitter;
+  private energizerBlitter?: Phaser.GameObjects.Blitter;
   private totalDots = 0;
   private dotsCollected = 0;
   private score = 0;
@@ -110,6 +109,8 @@ export class GameScene extends Phaser.Scene {
 
   private ghosts: Ghost[] = [];
   private ghostSpawns: Tile[] = [];
+  /** Кэш ссылки на Blinky: Inky нужна его позиция каждый тик. */
+  private blinky?: Ghost;
 
   private frightened = false;
   private ghostsEatenInChain = 0;
@@ -189,8 +190,6 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (this.paused || this.finished || this.dying) {
-      // Останавливаем «жвачку», пока игра не в активном движении.
-      this.player?.anims.stop();
       return;
     }
 
@@ -266,7 +265,11 @@ export class GameScene extends Phaser.Scene {
   private renderDots(): void {
     this.createDotTextures();
 
-    // Данные о точках.
+    this.dotsBlitter = this.add.blitter(0, 0, 'tex-dot');
+    this.dotsBlitter.setDepth(1);
+    this.energizerBlitter = this.add.blitter(0, 0, 'tex-energizer');
+    this.energizerBlitter.setDepth(1);
+
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.cols; col++) {
         const ch = this.levelMap.grid[row][col];
@@ -274,31 +277,23 @@ export class GameScene extends Phaser.Scene {
           continue;
         }
         const isEnergizer = ch === 'o';
+        const center = this.tileCenter(col, row);
+        // Bob ставится по верхнему левому углу фрейма: вычитаем половину
+        // текстуры, чтобы точка оказалась ровно в центре коридора.
+        const bob = isEnergizer
+          ? this.energizerBlitter.create(center.x - 8, center.y - 8)
+          : this.dotsBlitter.create(center.x - 4, center.y - 4);
+
         this.dots.set(this.dotKey(col, row), {
-          col,
-          row,
           points: isEnergizer ? DOT_SCORE * 5 : DOT_SCORE,
           energizer: isEnergizer,
+          bob,
         });
       }
     }
-
-    // Запекаем все точки в битмап один раз.
-    this.dotsRt = this.add.renderTexture(
-      0,
-      0,
-      this.cols * this.tileSize,
-      this.rows * this.tileSize,
-    );
-    this.dotsRt.setOrigin(0, 0);
-    this.dotsRt.setDepth(1);
-    for (const dot of this.dots.values()) {
-      const center = this.tileCenter(dot.col, dot.row);
-      this.dotsRt.draw(dot.energizer ? 'tex-energizer' : 'tex-dot', center.x, center.y);
-    }
   }
 
-  /** Маленькие текстуры точки и энерджайзера (один раз на всю игру). */
+  /** Маленькие текстуры точки (8x8) и энерджайзера (16x16), один раз на игру. */
   private createDotTextures(): void {
     if (this.textures.exists('tex-dot')) {
       return;
@@ -453,7 +448,11 @@ export class GameScene extends Phaser.Scene {
 
     this.ghostSpawns.slice(0, GHOST_NAMES.length).forEach((spawn, i) => {
       const name = GHOST_NAMES[i];
-      this.ghosts.push(new Ghost(this, name, spawn, corners[i], this.tileSize));
+      const ghost = new Ghost(this, name, spawn, corners[i], this.tileSize);
+      if (name === 'blinky') {
+        this.blinky = ghost;
+      }
+      this.ghosts.push(ghost);
     });
   }
 
@@ -467,7 +466,7 @@ export class GameScene extends Phaser.Scene {
     ctx.pacmanTile.col = Math.floor(this.player.x / this.tileSize);
     ctx.pacmanTile.row = Math.floor(this.player.y / this.tileSize);
 
-    const blinky = this.ghosts.find((g) => g.ghostName === 'blinky');
+    const blinky = this.blinky;
     if (blinky) {
       blinky.writeTile(ctx.blinkyTile);
     } else {
@@ -551,6 +550,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.dying = true;
     this.lives--;
+    this.player.anims.stop();
     this.bridge.setLives(this.lives);
     this.bridge.notifyPacmanDied();
     this.sounds.playDeath();
@@ -714,11 +714,13 @@ export class GameScene extends Phaser.Scene {
         case 'pause':
           if (!this.finished) {
             this.paused = true;
+            this.player.anims.pause();
             this.bridge.setStatus('paused');
           }
           break;
         case 'resume':
           this.paused = false;
+          this.player.anims.resume();
           this.bridge.setStatus('playing');
           break;
         case 'restart':
@@ -754,11 +756,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.dots.delete(key);
-    // Стираем только эту точку из битмапа — O(1), без перерисовки слоя.
-    if (this.dotsRt) {
-      const center = this.tileCenter(col, row);
-      this.dotsRt.erase(dot.energizer ? 'tex-energizer' : 'tex-dot', center.x, center.y);
-    }
+    // Убираем только этот боб — слой не перерисовывается вообще.
+    dot.bob.destroy();
     this.dotsCollected++;
     this.score += dot.points;
     this.bridge.addScore(dot.points);
@@ -778,6 +777,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     this.finished = true;
     this.currentDir = 'none';
+    this.player.anims.stop();
     this.endFrightened();
 
     const result = this.levelResult();

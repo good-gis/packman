@@ -39,7 +39,13 @@ export class SoundManager {
       if (!Ctor) {
         return; // Web Audio недоступен — игра останется беззвучной.
       }
-      this.ctx = new Ctor();
+      // 'interactive' — минимальная выходная задержка (для Android WebView
+      // это главный доступный из кода рычаг против отставания звука).
+      try {
+        this.ctx = new Ctor({ latencyHint: 'interactive' });
+      } catch {
+        this.ctx = new Ctor();
+      }
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : MASTER_VOLUME;
       this.master.connect(this.ctx.destination);
