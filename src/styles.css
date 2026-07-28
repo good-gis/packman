@@ -1,0 +1,44 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  height: 100dvh; /* корректная высота на мобильных (с учётом адресной строки) */
+  background: #0a0a1a;
+  color: #f5f5f5;
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  overscroll-behavior: none;
+  /* Запрещаем браузеру перехватывать жесты (скролл/потягивание/зум):
+     игровой экран управляется только кнопками. */
+  touch-action: none;
+}
+
+/* Хосты Angular-компонентов по умолчанию inline: без этого цепочка
+   height:100% обрывается и канвас игры уезжает за пределы экрана. */
+app-root,
+app-menu,
+app-game-page,
+app-leaderboard {
+  display: block;
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 28px;
+  background: #1a2db0;
+  color: #fff;
+  font-size: 16px;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
