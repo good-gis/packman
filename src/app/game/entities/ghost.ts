@@ -27,7 +27,7 @@ export interface GhostUpdateContext {
   frightened: boolean;
 }
 
-const SPEED_CHASE = 88;
+const SPEED_CHASE = 80;
 const SPEED_FRIGHTENED = 55;
 const SPEED_EATEN = 160;
 

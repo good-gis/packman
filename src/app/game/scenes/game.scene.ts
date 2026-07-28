@@ -28,7 +28,7 @@ const GHOST_COLORS: Record<GhostName, number> = {
 const GHOST_NAMES: readonly GhostName[] = ['blinky', 'pinky', 'inky', 'clyde'];
 
 /** Длительность испуга и «мигания» перед его концом, мс. */
-const FRIGHTENED_MS = 10_000;
+const FRIGHTENED_MS = 12_000;
 const FRIGHTENED_FLASH_MS = 2_500;
 
 /** Базовый бонус за первого съеденного призрака в одной серии испуга. */
@@ -41,7 +41,7 @@ const DEATH_ANIMATION_MS = 900;
 const LEVEL_COMPLETE_PAUSE_MS = 2_000;
 
 /** Количество жизней в начале новой игры. */
-const INITIAL_LIVES = 3;
+const INITIAL_LIVES = 4;
 
 /** Ключ настройки «звук выключен» в офлайн-хранилище. */
 const MUTED_KEY = 'packman:muted';
